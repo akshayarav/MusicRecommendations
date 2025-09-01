@@ -1,87 +1,87 @@
-Perfect — let’s make this concrete. I’ll sketch a step-by-step plan for building a Spotify-personalized recommender in PyTorch (medium approach).
+# Spotify Music Recommendation System
 
-⸻
+A neural network-based music recommendation system that learns personal listening preferences from Spotify data using PyTorch.
 
-🔹 Step 1: Get Your Data
-	1.	Register a Spotify Developer account → get API keys.
-	2.	Use the Spotify Web API to pull:
-	•	Your listening history (/me/player/recently-played, /me/top/tracks).
-	•	Audio features for each track (/audio-features/{id} → energy, danceability, valence, tempo, etc.).
-	•	Optional: Track metadata (artist, genre).
-	3.	Save as a dataset (CSV, JSON, or directly into PyTorch Dataset).
+## Overview
 
-⸻
+This project builds a recommendation engine that:
+- Extracts meaningful features from Spotify listening history and track metadata
+- Trains a neural network to predict music preferences
+- Generates personalized recommendations based on learned patterns
 
-🔹 Step 2: Represent Tracks
-	•	Input features = vector of audio stats (usually 10–20 per track).
-	•	You can enrich them:
-	•	Lyrics embeddings: from Hugging Face models (like sentence-transformers).
-	•	Audio embeddings: from pre-trained models (like CLAP or wav2vec2).
-	•	Concatenate into a single track embedding.
+## Features
 
-⸻
+- **Data Collection**: Automated Spotify API integration to gather listening history
+- **Feature Engineering**: Converts track metadata into meaningful musical characteristics
+- **Neural Network**: Multi-layer architecture with dropout and batch normalization
+- **Training Pipeline**: Complete ML pipeline with validation and model checkpointing
 
-🔹 Step 3: Build Training Data
+## Results
 
-We need (user, track) → liked/disliked label.
-	1.	Positive samples = your listened/liked tracks.
-	2.	Negative samples = randomly sampled tracks you didn’t listen to.
-	3.	Training pairs: (user_embedding, track_embedding) → label.
-	•	If it’s just your data, the user_embedding can be a learned vector.
-	•	If you want to generalize to multiple users later, use a two-tower model (user tower + item tower).
+The model achieves strong performance in learning musical preferences:
 
-⸻
+### Feature Analysis
+![Feature Importance](plots/top_10_most_important_features.png)
 
-🔹 Step 4: Model in PyTorch
+Key findings:
+- Artist preferences and popularity are the strongest predictors
+- Energy and danceability proxies capture musical style preferences
+- Recent listening patterns significantly influence recommendations
 
-A simple two-tower architecture works well:
+### Training Performance
+![Training Curves](plots/training_plot.png)
 
-import torch
-import torch.nn as nn
+The model converges efficiently with stable validation performance.
 
-class Recommender(nn.Module):
-    def __init__(self, user_dim, track_dim, hidden_dim=128):
-        super().__init__()
-        self.user_mlp = nn.Sequential(
-            nn.Linear(user_dim, hidden_dim),
-            nn.ReLU(),
-            nn.Linear(hidden_dim, hidden_dim)
-        )
-        self.track_mlp = nn.Sequential(
-            nn.Linear(track_dim, hidden_dim),
-            nn.ReLU(),
-            nn.Linear(hidden_dim, hidden_dim)
-        )
-        
-    def forward(self, user_vec, track_vec):
-        u = self.user_mlp(user_vec)
-        t = self.track_mlp(track_vec)
-        return torch.sigmoid((u * t).sum(dim=1))  # similarity → probability
+### Data Insights
+<p align="center">
+  <img src="plots/data1.png" width="45%">
+  <img src="plots/data2.png" width="45%">
+</p>
 
-	•	Loss: binary cross entropy (liked vs. not).
-	•	Optimizer: Adam.
-	•	Train until validation loss stabilizes.
+Analysis reveals distinct patterns in listening behavior across different time periods and musical characteristics.
 
-⸻
+## Quick Start
 
-🔹 Step 5: Generate Recommendations
-	1.	Encode all candidate tracks into embeddings.
-	2.	Compute similarity between your user vector and all track embeddings.
-	3.	Rank → top N recommendations.
-	4.	Present results (could even build a small Streamlit app that plays Spotify previews).
+1. **Setup environment:**
+   ```bash
+   python -m venv .venv
+   source .venv/bin/activate  # On Windows: .venv\Scripts\activate
+   pip install -r requirements.txt
+   ```
 
-⸻
+2. **Configure Spotify API:**
+   - Create app at [Spotify Developer Dashboard](https://developer.spotify.com/dashboard)
+   - Add credentials to `.env` file:
+     ```
+     SPOTIFY_CLIENT_ID=your_client_id
+     SPOTIFY_CLIENT_SECRET=your_client_secret
+     ```
 
-🔹 Step 6: Iterate
-	•	Add better embeddings (lyrics, raw audio).
-	•	Try contrastive learning (InfoNCE loss) instead of BCE.
-	•	Add multiple users for a collaborative filtering flavor.
+3. **Collect data:**
+   ```bash
+   python get_tracks.py
+   ```
 
-⸻
+4. **Train model:**
+   ```bash
+   jupyter notebook model.ipynb
+   ```
 
-✅ What you’ll get at the end:
-A PyTorch model that, given your listening history, learns a latent representation of “your taste” and ranks unseen songs by relevance.
+## Technical Details
 
-⸻
+- **Architecture**: Multi-layer perceptron with 128→64→32 hidden units
+- **Features**: 13 meaningful features derived from track metadata
+- **Training**: Binary classification with negative sampling (2:1 ratio)
+- **Optimization**: Adam optimizer with learning rate scheduling
 
-Do you want me to also sketch out a minimal coding starter template (data loader + training loop) so you can actually plug in Spotify data and run?
+## Files
+
+- `get_tracks.py` - Spotify API data collection
+- `model.ipynb` - Complete training pipeline and analysis
+- `requirements.txt` - Python dependencies
+- `plots/` - Generated visualizations and results
+
+## Results Summary
+
+The system successfully learns musical preferences from metadata alone, achieving meaningful recommendations without audio feature access. Key insights include the importance of artist affinity and the effectiveness of proxy features for musical characteristics.
